@@ -12,6 +12,9 @@ let
   hosts = import ./hosts.nix;
   rofi-clipster = import ../local-packages/rofi-clipster.nix { inherit pkgs; };
   fleet-orbit = import ../local-packages/fleet-orbit-grafana.nix { inherit pkgs; };
+  amp-src = fetchTarball "https://github.com/skissue/amp-flake/archive/main.tar.gz";
+  amp-cli = pkgs.callPackage "${amp-src}/cli.nix" { };
+  amp-desktop = pkgs.callPackage "${amp-src}/desktop.nix" { inherit amp-cli; };
   flake-compat = import (
     fetchTarball "https://github.com/edolstra/flake-compat/archive/master.tar.gz"
   );
@@ -55,20 +58,6 @@ in
     kolide-flake.defaultNix.nixosModules.kolide-launcher
   ];
 
-  #  specialisation."fix-amd-crash".configuration = {
-  #    system.nixos.tags = [ "old-firmware" ];
-  #
-  #    hardware.firmware = [
-  #      (pkgs.linux-firmware.overrideAttrs (old: {
-  #        version = "20251111";
-  #        src = pkgs.fetchurl {
-  #          url = "https://www.kernel.org/pub/linux/kernel/firmware/linux-firmware-20251111.tar.gz";
-  #          sha256 = "0rp2ah8drcnl7fh9vbawa8p8c9lhvn1d8zkl48ckj20vba0maz2g";
-  #        };
-  #      }))
-  #    ];
-  #  };
-
   environment.etc."smtpd/aliases" = {
     text = ''
       root: adam
@@ -104,6 +93,8 @@ in
     fleet-orbit
     ghostty
     qt6.qtdeclarative
+    amp-desktop
+    amp-cli
   ];
 
   system.activationScripts.binbash = {
