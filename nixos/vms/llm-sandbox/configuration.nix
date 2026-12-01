@@ -41,6 +41,21 @@ let
       runHook postInstall
     '';
   };
+  slackcli = pkgs.buildGoModule {
+    pname = "slackcli";
+    version = "d6d803c";
+    src = builtins.fetchGit {
+      url = "git@github.com:grafana/slackcli.git";
+      rev = "d6d803c941a8404c8d9b499fd2e59047fe844207";
+    };
+    vendorHash = "sha256-olJYlWOn+8z2Nvja0bmD9/46icQ5zK3aLPOaREK8RZM=";
+    env.CGO_ENABLED = 0;
+    ldflags = [
+      "-s"
+      "-w"
+      "-X main.version=d6d803c"
+    ];
+  };
   npmGlobals = [
     "@anthropic-ai/claude-code"
     "@openai/codex"
@@ -139,6 +154,7 @@ in
     piMailReceiver
     gcx
     amp
+    slackcli
   ];
 
   system.activationScripts.gcx = {
