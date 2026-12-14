@@ -1,16 +1,35 @@
-![logo](http://asimpson.github.io/dotfiles/logo.svg)
+# dotfiles
 
-### Zsh Conf
+Personal configuration for Linux (NixOS + i3 + Ghostty), macOS (Hammerspoon + xbar + Ghostty), Zsh, Emacs, Git, and NixOS VMs.
+
+## Layout
+
+- `zsh/`, `bash/`: Zsh config, shared shell aliases/functions, and plugins
+- `emacs/`: Emacs config (`emacs/.emacs`), Hunspell personal dict, Lua LSP config
+- `git/`: `gitconfig.local`, `gitmessage.txt`, `master_git_ignore`, `git-templates/`, and `git_words.sh`
+- `.config/`: Ghostty, i3, and Rofi configs
+- `hammerspoon/`, `xbar/`: macOS window management and menu bar scripts
+- `linux/`: Desktop/Nix helper scripts (wired into NixOS via `nixos/scripts.nix` and `nixos/local-packages/`)
+- `nixos/`: NixOS configuration (`fin2/`), display profiles, local packages, and VM definitions (`vms/general/`, `vms/llm-sandbox/`)
+- `pi-extensions/`: Pi agent extensions
+
+## Zsh
+
 Symlink `~/.dotfiles/zsh/.zshrc` to `$HOME`:
 
-  `ln -s ~/.dotfiles/zsh/.zshrc ~/.zshrc`
+```sh
+ln -s ~/.dotfiles/zsh/.zshrc ~/.zshrc
+```
 
-## Emacs Conf
-* Symlink all files in `~/.dotfiles/emacs` to `~/.emacs.d/`
+## Emacs
 
-  `ln -s ~/.dotfiles/emacs/.emacs ~/.emacs.d/`
+Symlink `~/.dotfiles/emacs/.emacs` to `~/.emacs.d/`:
 
-### non NixOS install
+```sh
+ln -s ~/.dotfiles/emacs/.emacs ~/.emacs.d/.emacs
+```
+
+### Non-NixOS install
 
 ```sh
 nix profile install --impure --expr '
@@ -19,34 +38,27 @@ in ((pkgs.emacsPackagesFor pkgs.emacs).treesit-grammars.with-all-grammars)
 '
 ```
 
-Then symlink the tree-sitter libs into `~/.emacs.d/tree-sitter/`
+Then symlink the tree-sitter libs into `~/.emacs.d/tree-sitter/`.
 
-## Git Conf
-* Symlink both `gitmessage.txt` and `master_git_ignore` to `$HOME`
+## Git
 
-  `ln -s ~/.dotfiles/git/gitmessage.txt ~/.gitmessage.txt`
+Symlink `gitmessage.txt` and `master_git_ignore` to `$HOME` (matching `git/gitconfig.local`):
 
-  `ln -s ~/.dotfiles/git/master_git_ignore ~/.master_git_ignore`
-
-* Add these files to `~/.gitconfig`:
-
-```
-[core]
-    excludesfile = /Users/asimpson/.master_git_ignore
-[commit]
-    template = /Users/asimpson/.gitmessage.txt
+```sh
+ln -s ~/.dotfiles/git/gitmessage.txt ~/gitmessage.txt
+ln -s ~/.dotfiles/git/master_git_ignore ~/master_git_ignore
 ```
 
-* Also add any local modifications to `.gitconfig` like so:
+Include `gitconfig.local` from `~/.gitconfig`:
 
-```
+```ini
 [include]
-    path = path/to/local/config/gitconfig.local
+    path = ~/.dotfiles/git/gitconfig.local
 ```
 
-* Optionally add a SSH key as a signing key:
+Optionally override the SSH signing key in `~/.gitconfig`:
 
-```
+```ini
 [user]
     signingkey = ssh-rsa SOMEKEY
 ```
