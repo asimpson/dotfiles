@@ -1,5 +1,5 @@
-if [ -d /Users/adam/go/bin ]; then
-  export PATH=/Users/adam/go/bin:$PATH
+if [ -d "$HOME/go/bin" ]; then
+  export PATH="$HOME/go/bin:$PATH"
 fi
 
 if [ -f ~/.nix-profile/etc/profile.d/nix.sh ]; then
@@ -19,7 +19,9 @@ if [ -d ~/.nix-profile/share/zsh/site-functions ]; then
 fi
 
 enable_auto_completes() {
-  eval "$(fzf --zsh)"
+  if command -v fzf &> /dev/null; then
+    eval "$(fzf --zsh)"
+  fi
   if command -v tailscale &> /dev/null; then
     source <(tailscale completion zsh)
   fi
@@ -61,7 +63,7 @@ precmd() {
   k8sInfo="$(get_k8s_info)"
   NEWLINE=$'\n'
   PROMPT="%~ %{$fg[yellow]%}${gitStatus}%{$reset_color%} "
-  PROMPT+="$fg[cyan]%}${k8sInfo}%{$reset_color%}"
+  PROMPT+="%{$fg[cyan]%}${k8sInfo}%{$reset_color%}"
   PROMPT+="${NEWLINE}%D{%I:%M}%{$fg[magenta]%}❯ %{$reset_color%}"
 }
 
@@ -69,7 +71,7 @@ if [ -f ~/.dotfiles/zsh/plugins/ht.plugin.zsh ]; then
   source ~/.dotfiles/zsh/plugins/ht.plugin.zsh
 fi
 
-export EDITOR='vim '
+export EDITOR='vim'
 
 # Use C-x C-e to edit the current command line
 # http://nuclearsquid.com/writings/edit-long-commands/
@@ -81,12 +83,7 @@ bindkey '\C-x\C-e' edit-command-line
 bindkey '\e[A' history-beginning-search-backward
 bindkey '\e[B' history-beginning-search-forward
 
-export PATH="$HOME/.yarn/bin:$PATH"
-
 export PATH="$HOME/bin:$PATH"
-
-autoload -U +X bashcompinit && bashcompinit
-complete -o nospace -C /usr/local/bin/terraform terraform
 
 select_cluster() {
     local clusters=$(kubectl config get-contexts -o name)
@@ -131,19 +128,16 @@ function get_k8s_info() {
 if command -v direnv &> /dev/null; then
   export DIRENV_LOG_FORMAT="$(printf "\033[2mdirenv: %%s\033[0m")"
   eval "$(direnv hook zsh)"
+  _direnv_hook() {
+    (( ${+compstate} )) && return 0
+    eval "$(direnv export zsh 2> >(grep -E -v -e '^....direnv: export' >&2))"
+  }
 fi
-
-_direnv_hook() {
-  (( ${+compstate} )) && return 0
-  eval "$(direnv export zsh 2> >(egrep -v -e '^....direnv: export' >&2))"
-}
 export NIXPKGS_ALLOW_UNFREE=1
 
 enable_auto_completes
 
 ulimit -S -n 10000
-
-if [ -e /Users/adam/.nix-profile/etc/profile.d/nix.sh ]; then . /Users/adam/.nix-profile/etc/profile.d/nix.sh; fi # added by Nix installer
 
 # C-g: pick a commit with fzf and insert its SHA at the cursor.
 # On an empty line, fill in the whole reset-author rebase instead.
