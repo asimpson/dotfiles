@@ -1,6 +1,7 @@
 *.gpg
 /emacs/emacs-custom.el
 *.elc
+/hammerspoon/Spoons/EmmyLua.spoon/annotations/
 
 #cert for local dev
 #
