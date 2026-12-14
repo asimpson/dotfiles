@@ -41,7 +41,7 @@ in
     ./hardware-configuration.nix
     ./backup.nix
     ../scripts.nix
-    ../fin/packages.nix
+    ./packages.nix
     ../display-config/4k-32in.nix
     kolide-flake.defaultNix.nixosModules.kolide-launcher
   ];
@@ -476,9 +476,6 @@ in
 
       windowManager.i3 = {
         enable = true;
-        extraPackages = with pkgs; [
-          i3status # gives you the default i3 status bar
-        ];
       };
     };
     displayManager = {

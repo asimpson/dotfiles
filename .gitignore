@@ -14,10 +14,6 @@
 #
 /nixos/shared.nix
 
-#local nas config
-#see crate.sample.nix for shape
-/nixos/fin/crate.nix
-
 #/etc/hosts config
 #{
 #  hosts = ''

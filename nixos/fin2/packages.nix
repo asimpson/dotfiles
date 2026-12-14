@@ -1,7 +1,6 @@
 { pkgs, ... }:
 let
   fetchRev = import ../fetch-revision.nix { inherit pkgs; };
-  vim = import ../local-packages/vim.nix;
   mob = import ../local-packages/mob.nix;
   gen-env = import ../local-packages/gen-env.nix;
   drag-share = import ../local-packages/drag-share.nix;
@@ -22,7 +21,6 @@ in {
     rofi
     google-chrome
     mpd
-    tilix
     desktop-file-utils
     flameshot
     git
@@ -30,12 +28,10 @@ in {
     docker
     pavucontrol
     hunspell
-    hunspellDicts.en-us
+    hunspellDicts.en_US-large
     obs-studio
     clipster
     dunst
-    isync
-    mu
     mpc
     solaar
     jq
@@ -51,7 +47,6 @@ in {
     direnv
     spice-gtk
     fzf
-    #signal-desktop
     fd
     docker-compose
     peek
@@ -72,7 +67,6 @@ in {
     win-switch-rs
     virt-viewer
     kubectl
-    wezterm
     ncmpcpp
     plexamp
     difftastic
@@ -86,8 +80,6 @@ in {
     ]))
     hicolor-icon-theme
     lua-language-server
-    hunspell
-    hunspellDicts.en_US-large
     snixembed
   ];
 }
