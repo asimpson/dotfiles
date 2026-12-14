@@ -1,4 +1,6 @@
-(add-to-list 'exec-path "/Users/adam/.nix-profile/bin")
+(let ((nix-bin (expand-file-name "~/.nix-profile/bin")))
+  (when (file-directory-p nix-bin)
+    (add-to-list 'exec-path nix-bin)))
 (setq custom-file "~/.dotfiles/emacs/emacs-custom.el")
 (load custom-file 'noerror)
 
@@ -186,8 +188,9 @@
                  . ("typescript-language-server" "--stdio")))
   (add-to-list 'eglot-server-programs
                `((lua-mode) . ("lua-language-server"
-                               ,@(when (file-exists-p "/Users/adam/.dotfiles/emacs/luaconfig.json")
-                                   '("--configpath=/Users/adam/.dotfiles/emacs/luaconfig.json")))))
+                               ,@(let ((lua-cfg (expand-file-name "~/.dotfiles/emacs/luaconfig.json")))
+                                   (when (file-exists-p lua-cfg)
+                                     (list (concat "--configpath=" lua-cfg)))))))
   (evil-define-key 'normal eglot-mode-map (kbd "K") 'eldoc-doc-buffer)
   (add-to-list 'eglot-server-programs
                `(jsonnet-mode . ("jsonnet-language-server")))
@@ -312,15 +315,6 @@
 (eval-after-load "vterm"
   '(define-key vterm-mode-map (kbd "<S-return>");;for some reason this doesn't work by default
                (lambda () (interactive) (vterm-send-key "j" nil nil t))))
-
-(use-package diminish
-  :defer 1
-  :config (progn
-            (diminish 'buffer-face-mode)
-            (eval-after-load "autorevert" '(diminish 'auto-revert-mode))
-            ;; Add these:
-            (diminish 'eldoc-mode)
-            (diminish 'which-key-mode)))
 
 (setq ring-bell-function (lambda ()
                            (invert-face 'mode-line)
