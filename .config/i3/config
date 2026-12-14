@@ -181,8 +181,12 @@ bindsym Shift+Control+Down exec "pactl set-sink-volume $(pactl list short sinks 
 
 exec --no-startup-id "lofibar"
 
-#exec --no-startup-id /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 &
-exec --no-startup-id /etc/polkit-gnome-authentication-agent-1 &
+exec --no-startup-id "if test -x /etc/polkit-gnome-authentication-agent-1; then \
+    exec /etc/polkit-gnome-authentication-agent-1; \
+else \
+    exec systemd-run --user --collect --unit=lxqt-policykit-agent \
+        -p PartOf=graphical-session.target -p Restart=on-failure -p RestartSec=2s lxqt-policykit-agent; \
+fi"
 
 exec --no-startup-id "solaar -w hide --restart-on-wake-up"
 
@@ -196,8 +200,6 @@ bindsym XF86AudioMute exec "~/.dotfiles/linux/mouse.sh"
 bindsym Control+XF86AudioPrev exec "mpc prev"
 
 bindsym Control+XF86AudioNext exec "mpc next"
-
-exec --no-startup-id lxqt-policykit-agent
 
 exec_always --no-startup-id "quickshell kill; quickshell -d"
 
