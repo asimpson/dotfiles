@@ -144,3 +144,23 @@ enable_auto_completes
 ulimit -S -n 10000
 
 if [ -e /Users/adam/.nix-profile/etc/profile.d/nix.sh ]; then . /Users/adam/.nix-profile/etc/profile.d/nix.sh; fi # added by Nix installer
+
+# C-g: pick a commit with fzf and insert its SHA at the cursor.
+# On an empty line, fill in the whole reset-author rebase instead.
+insert_git_sha() {
+    local sha=$(git log --oneline --decorate --color=always 2>/dev/null |
+        fzf --ansi --no-sort --height 40% --border --layout=reverse --prompt="Select commit: " \
+            --preview 'git show --stat --color=always {1}' | awk '{print $1}')
+    if [ -n "$sha" ]; then
+        if [ -z "$BUFFER" ]; then
+            BUFFER="git rebase $sha --exec 'git commit --amend --no-edit --reset-author'"
+            CURSOR=$#BUFFER
+        else
+            LBUFFER+="$sha"
+        fi
+    fi
+    zle reset-prompt
+}
+
+zle -N insert_git_sha
+bindkey '^g' insert_git_sha

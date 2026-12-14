@@ -26,10 +26,20 @@ let
   kolide-flake = flake-compat {
     src = fetchTarball "https://github.com/kolide/nix-agent/archive/main.tar.gz";
   };
+  mailmcp = pkgs.buildGoModule {
+    pname = "mailmcp";
+    version = "0.1.0";
+    src = builtins.fetchGit /home/adam/Projects/mailmcp;
+    vendorHash = "sha256-VnyIAsIZ9kjbK7LxWvfKpQ1v2KJ2LOGQsDttVHzUHYk=";
+    env.CGO_ENABLED = 0;
+    doCheck = false;
+    ldflags = [ "-s" "-w" ];
+  };
 in
 {
   imports = [
     ./hardware-configuration.nix
+    ./backup.nix
     ../scripts.nix
     ../fin/packages.nix
     ../display-config/4k-32in.nix
@@ -190,6 +200,23 @@ in
       };
     };
     services = {
+      mailmcp = {
+        description = "Read-only notmuch MCP server for the llm sandbox";
+        wantedBy = [ "multi-user.target" ];
+        wants = [ "libvirtd.service" ];
+        after = [ "libvirtd.service" ];
+        serviceConfig = {
+          User = "adam";
+          ExecStart = "${mailmcp}/bin/mailmcp -notmuch ${pkgs.notmuch}/bin/notmuch serve -http 192.168.122.1:8765";
+          EnvironmentFile = "/home/adam/mailmcp.token";
+          Restart = "on-failure";
+          RestartSec = "2s";
+          ProtectSystem = "strict";
+          ProtectHome = "read-only";
+          PrivateTmp = true;
+          NoNewPrivileges = true;
+        };
+      };
       opensmtpd = {
         wants = [ "libvirtd.service" ];
         after = [ "libvirtd.service" ];
@@ -344,6 +371,7 @@ in
       checkReversePath = "loose";
       extraCommands = hosts.extra + ''
         iptables -A nixos-fw -p tcp -s 192.168.122.0/24 --dport 25 -j nixos-fw-accept
+        iptables -A nixos-fw -p tcp -s 192.168.122.0/24 --dport 8765 -j nixos-fw-accept
       '';
     };
     hostName = "fin2";
