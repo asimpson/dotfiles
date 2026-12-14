@@ -34,7 +34,6 @@ workspace_layout stacked
 floating_modifier $mod
 
 # start a terminal
-#bindsym $mod+Return exec tilix
 bindsym $mod+Return exec ghostty
 
 # kill focused window
