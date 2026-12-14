@@ -8,10 +8,15 @@
 let
   shared = import ../shared.nix;
   kolide-key = import ../kolide-key.nix;
-  fleet-key = import ../fleet-key.nix;
   hosts = import ./hosts.nix;
   rofi-clipster = import ../local-packages/rofi-clipster.nix { inherit pkgs; };
-  fleet-orbit = import ../local-packages/fleet-orbit-grafana.nix { inherit pkgs; };
+  orbitSeed = pkgs.fetchurl {
+    name = "orbit-1.65.0";
+    url = "https://updates.fleetdm.com/targets/orbit/linux/1.65.0/orbit";
+    executable = true;
+    hash = "sha256-qBEwQIs7nc/0T6lEaowiiLd1rnZOS9KSJiPt6hZM2h0=";
+  };
+  orbitSecret = "/etc/nixos/fleet-enroll-secret";
   amp-src = fetchTarball "https://github.com/skissue/amp-flake/archive/main.tar.gz";
   amp-cli = pkgs.callPackage "${amp-src}/cli.nix" { };
   amp-desktop = pkgs.callPackage "${amp-src}/desktop.nix" { inherit amp-cli; };
@@ -21,33 +26,6 @@ let
   kolide-flake = flake-compat {
     src = fetchTarball "https://github.com/kolide/nix-agent/archive/main.tar.gz";
   };
-  orbitBinaryPath = "/var/lib/orbit/bin/orbit/orbit";
-  fleetOrbitEnv = ''
-    ORBIT_ROOT_DIR=/var/lib/orbit
-    ORBIT_UPDATE_URL=https://updates.fleetdm.com
-    ORBIT_ORBIT_CHANNEL=stable
-    ORBIT_OSQUERYD_CHANNEL=stable
-    ORBIT_UPDATE_INTERVAL=15m0s
-    ORBIT_FLEET_DESKTOP=true
-    ORBIT_DESKTOP_CHANNEL=stable
-    ORBIT_FLEET_URL=https://grafanalabs.cloud.fleetdm.com
-    ORBIT_ENROLL_SECRET=${fleet-key.enroll-secret}
-    ORBIT_ENABLE_SCRIPTS=true
-    ORBIT_DISABLE_SETUP_EXPERIENCE=true
-  '';
-  orbit-bootstrap = pkgs.writeShellScript "orbit-bootstrap" ''
-    set -eu
-    install -d -m 0755 /var/lib/orbit/bin/orbit
-    install -d -m 0755 /var/lib/orbit/bin/orbit/linux/stable
-
-    if [ ! -x /var/lib/orbit/bin/orbit/linux/stable/orbit ]; then
-      ln -sf ${fleet-orbit}/bin/orbit /var/lib/orbit/bin/orbit/linux/stable/orbit
-    fi
-
-    if [ ! -x /var/lib/orbit/bin/orbit/orbit ]; then
-      ln -sf /var/lib/orbit/bin/orbit/linux/stable/orbit /var/lib/orbit/bin/orbit/orbit
-    fi
-  '';
 in
 {
   imports = [
@@ -69,15 +47,23 @@ in
     mode = "0600";
     text = kolide-key.kolide-key;
   };
-  environment.etc."default/orbit" = {
-    mode = "0600";
-    text = fleetOrbitEnv;
-  };
-  environment.etc."fleet/${fleet-orbit.packageName}" = {
-    # Keep the manually-added Fleet bootstrap artifact in the system closure so
-    # auto-upgrade doesn't fail after garbage collection removes the build input.
-    source = fleet-orbit.source;
-  };
+
+  # Migrate before NixOS removes the old /etc/default/orbit on the first switch.
+  system.activationScripts.etc.text = lib.mkBefore ''
+    if [ -f /etc/default/orbit ]; then
+      if [ ! -e ${orbitSecret} ]; then
+        tmp=$(mktemp ${orbitSecret}.XXXXXX) || exit 1
+        ${pkgs.gnused}/bin/sed -n 's/^ORBIT_ENROLL_SECRET=\(.\+\)$/\1/p' /etc/default/orbit > "$tmp" &&
+          test -s "$tmp" && mv "$tmp" ${orbitSecret} || exit 1
+      fi
+      if [[ $(readlink /usr/bin/xdg-open) == /nix/store/*-xdg-utils-*/bin/xdg-open ]]; then
+        rm /usr/bin/xdg-open
+      fi
+      if [[ $(readlink /opt/osquery/share/osquery/certs/certs.pem) == /etc/ssl/certs/ca-certificates.crt ]]; then
+        rm /opt/osquery/share/osquery/certs/certs.pem
+      fi
+    fi
+  '';
 
   environment.systemPackages = with pkgs; [
     _1password-gui
@@ -90,7 +76,6 @@ in
     bat
     lxqt.lxqt-policykit
     impala
-    fleet-orbit
     ghostty
     qt6.qtdeclarative
     amp-desktop
@@ -102,16 +87,6 @@ in
       if [ ! -f "/bin/bash" ]; then
         ln -sf ${pkgs.bash}/bin/bash /bin/bash
       fi
-    '';
-  };
-
-  system.activationScripts.fleetCompatLinks = {
-    text = ''
-      mkdir -p /usr/bin
-      ln -sf ${pkgs.xdg-utils}/bin/xdg-open /usr/bin/xdg-open
-
-      mkdir -p /opt/osquery/share/osquery/certs
-      ln -sf /etc/ssl/certs/ca-certificates.crt /opt/osquery/share/osquery/certs/certs.pem
     '';
   };
 
@@ -226,30 +201,36 @@ in
       orbit = {
         description = "Fleet Orbit osquery";
         wants = [ "network-online.target" ];
-        after = [
-          "network-online.target"
-          "syslog.target"
-        ];
+        after = [ "network-online.target" ];
         wantedBy = [ "multi-user.target" ];
-        path = with pkgs; [
-          sudo
-          xdg-utils
-        ];
+        path = [ pkgs.xdg-utils ];
+        environment = {
+          ORBIT_ROOT_DIR = "/var/lib/orbit";
+          ORBIT_FLEET_URL = "https://grafanalabs.cloud.fleetdm.com";
+          ORBIT_FLEET_CERTIFICATE = "/etc/ssl/certs/ca-certificates.crt";
+          ORBIT_ENROLL_SECRET_PATH = "%d/enroll-secret";
+          ORBIT_FLEET_DESKTOP = "true";
+          ORBIT_ENABLE_SCRIPTS = "true";
+          ORBIT_DISABLE_SETUP_EXPERIENCE = "true";
+        };
+        # Fleet owns the live binaries. Never roll them back on a NixOS rebuild.
+        preStart = ''
+          cd "$STATE_DIRECTORY"
+          if [ ! -x bin/orbit/linux/stable/orbit ]; then
+            install -Dm755 ${orbitSeed} bin/orbit/linux/stable/orbit
+          fi
+          if [ ! -x bin/orbit/orbit ]; then
+            ln -sfn linux/stable/orbit bin/orbit/orbit
+          fi
+        '';
         serviceConfig = {
           TimeoutStartSec = 0;
-          EnvironmentFile = "/etc/default/orbit";
-          ExecStartPre = "${orbit-bootstrap}";
-          ExecStart = orbitBinaryPath;
+          LoadCredential = "enroll-secret:${orbitSecret}";
+          ExecStart = "/var/lib/orbit/bin/orbit/orbit";
           Restart = "always";
           RestartSec = 1;
-          KillMode = "control-group";
-          KillSignal = "SIGTERM";
           CPUQuota = "20%";
           StateDirectory = "orbit";
-          LogsDirectory = [
-            "orbit"
-            "osquery"
-          ];
         };
       };
       backupmail = {
