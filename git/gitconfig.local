@@ -32,10 +32,6 @@
   autoSetupRemote = true
   followTags = true
 
-[filter "media"]
-	clean = git-media-clean %f
-	smudge = git-media-smudge %f
-
 [init]
 	templatedir = ~/.git-templates
 
@@ -78,12 +74,11 @@
   gb = branch
   gc = commit
   blist = branch -l
-  fbase = fetch && rebase origin/master
+  fbase = !git fetch && git rebase origin/master
   xc = !clear
   sl = log --name-only --oneline
   merged = branch --merged master
   nomerged = branch --no-merged master
-  development = !divshot push development
   updated = show --name-only --oneline
   gpno = push --no-verify
   nb = "!sh -c '\
@@ -107,7 +102,7 @@
 insteadOf = https://github.com/
 
 [credential "https://github.com"]
-helper = !/home/adam/.nix-profile/bin/gh auth git-credential
+helper = !gh auth git-credential
 
 [credential "https://gist.github.com"]
-helper = !/home/adam/.nix-profile/bin/gh auth git-credential
+helper = !gh auth git-credential
