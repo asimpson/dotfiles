@@ -1,7 +1,6 @@
 *.gpg
 /emacs/emacs-custom.el
 *.elc
-/linux/mail-query.sh
 
 #cert for local dev
 #
